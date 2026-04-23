@@ -1,121 +1,190 @@
+import 'package:date_field/date_field.dart';
 import 'package:flutter/material.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(const ContactApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class ContactApp extends StatelessWidget {
+  const ContactApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: '我的通訊錄',
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
+        useMaterial3: true,
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const ContactFormPage(),
+      debugShowCheckedModeBanner: false,
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class ContactFormPage extends StatefulWidget {
+  const ContactFormPage({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<ContactFormPage> createState() => _ContactFormPageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _ContactFormPageState extends State<ContactFormPage> {
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  final List<String> _interestOptions = <String>[
+    '球類運動',
+    '游泳',
+    '音樂',
+    '看電影',
+    '旅遊',
+    '電腦遊戲',
+  ];
+  final List<String> _selectedInterests = <String>[];
 
-  void _incrementCounter() {
+  DateTime? _birthday;
+  String _resultText = '尚未送出好友資料';
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _showInterestsDialog() async {
+    final List<String> tempSelections = List<String>.from(_selectedInterests);
+
+    final List<String>? result = await showDialog<List<String>>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('選擇好友興趣'),
+          content: StatefulBuilder(
+            builder: (BuildContext context, StateSetter setDialogState) {
+              return SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: _interestOptions.map((String interest) {
+                    return CheckboxListTile(
+                      value: tempSelections.contains(interest),
+                      title: Text(interest),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      onChanged: (bool? checked) {
+                        setDialogState(() {
+                          if (checked == true) {
+                            tempSelections.add(interest);
+                          } else {
+                            tempSelections.remove(interest);
+                          }
+                        });
+                      },
+                    );
+                  }).toList(),
+                ),
+              );
+            },
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(tempSelections),
+              child: const Text('確定'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (result != null) {
+      setState(() {
+        _selectedInterests
+          ..clear()
+          ..addAll(result);
+      });
+    }
+  }
+
+  void _submitForm() {
+    final String name = _nameController.text.trim();
+    final String phone = _phoneController.text.trim();
+    final String birthdayText = _birthday == null
+        ? '未設定'
+        : '${_birthday!.year}/${_birthday!.month.toString().padLeft(2, '0')}/${_birthday!.day.toString().padLeft(2, '0')}';
+    final String interestsText =
+        _selectedInterests.isEmpty ? '未選擇' : _selectedInterests.join('、');
+
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      _resultText = '好友姓名：$name\n'
+          '好友電話號碼：$phone\n'
+          '好友生日：$birthdayText\n'
+          '好友興趣：$interestsText';
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
     return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
+      appBar: AppBar(title: const Text('我的通訊錄')),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
         child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            TextField(
+              controller: _nameController,
+              decoration: const InputDecoration(
+                labelText: '好友姓名',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _phoneController,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: '好友電話號碼',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            DateTimeFormField(
+              mode: DateTimeFieldPickerMode.date,
+              style: Theme.of(context).textTheme.bodyLarge,
+              decoration: const InputDecoration(
+                labelText: '好友生日',
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (DateTime? value) {
+                setState(() {
+                  _birthday = value;
+                });
+              },
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: _showInterestsDialog,
+              child: Text(
+                _selectedInterests.isEmpty
+                    ? '請選擇好友興趣'
+                    : '已選：${_selectedInterests.join('、')}',
+              ),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: _submitForm,
+              child: const Text('確定'),
+            ),
+            const SizedBox(height: 16),
             Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+              _resultText,
+              style: Theme.of(context).textTheme.bodyLarge,
             ),
           ],
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
       ),
     );
   }
