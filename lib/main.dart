@@ -52,62 +52,6 @@ class _ContactFormPageState extends State<ContactFormPage> {
     super.dispose();
   }
 
-  Future<void> _showInterestsDialog() async {
-    final List<String> tempSelections = List<String>.from(_selectedInterests);
-
-    final List<String>? result = await showDialog<List<String>>(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('選擇好友興趣'),
-          content: StatefulBuilder(
-            builder: (BuildContext context, StateSetter setDialogState) {
-              return SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: _interestOptions.map((String interest) {
-                    return CheckboxListTile(
-                      value: tempSelections.contains(interest),
-                      title: Text(interest),
-                      controlAffinity: ListTileControlAffinity.leading,
-                      onChanged: (bool? checked) {
-                        setDialogState(() {
-                          if (checked == true) {
-                            tempSelections.add(interest);
-                          } else {
-                            tempSelections.remove(interest);
-                          }
-                        });
-                      },
-                    );
-                  }).toList(),
-                ),
-              );
-            },
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(tempSelections),
-              child: const Text('確定'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (result != null) {
-      setState(() {
-        _selectedInterests
-          ..clear()
-          ..addAll(result);
-      });
-    }
-  }
-
   void _submitForm() {
     final String name = _nameController.text.trim();
     final String phone = _phoneController.text.trim();
@@ -129,7 +73,7 @@ class _ContactFormPageState extends State<ContactFormPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('我的通訊錄')),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -165,14 +109,28 @@ class _ContactFormPageState extends State<ContactFormPage> {
               },
             ),
             const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: _showInterestsDialog,
-              child: Text(
-                _selectedInterests.isEmpty
-                    ? '請選擇好友興趣'
-                    : '已選：${_selectedInterests.join('、')}',
-              ),
+            Text(
+              '好友興趣',
+              style: Theme.of(context).textTheme.titleMedium,
             ),
+            const SizedBox(height: 8),
+            ..._interestOptions.map((String interest) {
+              return CheckboxListTile(
+                value: _selectedInterests.contains(interest),
+                title: Text(interest),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+                onChanged: (bool? checked) {
+                  setState(() {
+                    if (checked == true) {
+                      _selectedInterests.add(interest);
+                    } else {
+                      _selectedInterests.remove(interest);
+                    }
+                  });
+                },
+              );
+            }),
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _submitForm,
